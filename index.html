@@ -37,8 +37,27 @@ document.getElementById("b").onclick = e => {
   const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Velmorine//Undated Planner//EN", "BEGIN:VEVENT",
     "UID:" + d + "-" + Date.now() + "@velmorine", "DTSTAMP:" + new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z",
     "DTSTART;VALUE=DATE:" + f(bas), "DTEND;VALUE=DATE:" + f(son), "SUMMARY:" + ad, "END:VEVENT", "END:VCALENDAR"].join("\r\n");
-  location.href = "data:text/calendar;charset=utf-8," + encodeURIComponent(ics);
+  // v3 (13 Ara): iPhone/iPad keep the data: link as before; browsers that block it (Chrome, Android, desktop) get an .ics file.
+  const ios = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  if (ios) { location.href = "data:text/calendar;charset=utf-8," + encodeURIComponent(ics); return; }
+  const u = URL.createObjectURL(new Blob([ics], {type: "text/calendar;charset=utf-8"})), x = document.createElement("a");
+  x.href = u; x.download = "planner-event.ics"; document.body.appendChild(x); x.click(); x.remove(); setTimeout(() => URL.revokeObjectURL(u), 1e4);
 };
+</script>
+<script>
+// v2 (11 Ara): optional language ?l=de|fr|es|it|nl|pt and title ?t=... ; without them the page stays English as before.
+(function(){
+const q=new URLSearchParams(location.search), L={
+de:['Zu Apple Kalender hinzufügen','Wähle den Tag, gib einen Titel ein und tippe auf die Taste.','Datum','Titel','Zum Kalender hinzufügen'],
+fr:['Ajouter au Calendrier Apple','Choisissez le jour, ajoutez un titre puis touchez le bouton.','Date','Titre','Ajouter au calendrier'],
+es:['Añadir a Calendario de Apple','Elige el día, añade un título y toca el botón.','Fecha','Título','Añadir al calendario'],
+it:['Aggiungi al Calendario Apple','Scegli il giorno, aggiungi un titolo e tocca il pulsante.','Data','Titolo','Aggiungi al calendario'],
+nl:['Toevoegen aan Apple Agenda','Kies de dag, voeg een titel toe en tik op de knop.','Datum','Titel','Toevoegen aan agenda'],
+pt:['Adicionar ao Calendário Apple','Escolha o dia, adicione um título e toque no botão.','Data','Título','Adicionar ao calendário']}[(q.get('l')||'').toLowerCase()];
+if(L){document.documentElement.lang=q.get('l').toLowerCase();document.title=L[0]+' · Velmorine';document.querySelector('h1').textContent=L[0];
+document.querySelector('.k p').textContent=L[1];const lb=document.querySelectorAll('label');lb[0].textContent=L[2];lb[1].textContent=L[3];document.getElementById('b').textContent=L[4];}
+const tt=q.get('t'); if(tt) document.getElementById('ad').value=tt.slice(0,120);
+})();
 </script>
 </body>
 </html>
